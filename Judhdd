@@ -1,0 +1,146 @@
+-- MOBILE X & Z AXIS HITBOX SCRIPT (MAX 200)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Configuration
+local horizontalSize = 20
+local maxHorizontalSize = 200 -- Set to 200
+local isActive = false
+
+-- UI Setup
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "XZAxisHitbox200"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = (gethui and gethui()) or game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 350, 0, 240)
+mainFrame.Position = UDim2.new(0.5, -175, 0.2, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 20)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 20)
+corner.Parent = mainFrame
+
+-- Drag Handle
+local dragHandle = Instance.new("Frame")
+dragHandle.Size = UDim2.new(1, 0, 0, 60)
+dragHandle.BackgroundColor3 = Color3.fromRGB(30, 30, 50)
+dragHandle.Parent = mainFrame
+local hCorner = Instance.new("UICorner")
+hCorner.Parent = dragHandle
+
+local handleText = Instance.new("TextLabel")
+handleText.Size = UDim2.new(1, 0, 1, 0)
+handleText.Text = "DRAG: XZ MODE (MAX 200)"
+handleText.TextColor3 = Color3.new(1, 1, 1)
+handleText.BackgroundTransparency = 1
+handleText.Font = Enum.Font.GothamBold
+handleText.TextSize = 18
+handleText.Parent = dragHandle
+
+-- Adjust Button
+local adjustBtn = Instance.new("TextButton")
+adjustBtn.Size = UDim2.new(1, -30, 0, 65)
+adjustBtn.Position = UDim2.new(0, 15, 0, 75)
+adjustBtn.Text = "XZ-WIDTH: " .. horizontalSize
+adjustBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 120)
+adjustBtn.TextColor3 = Color3.new(1, 1, 1)
+adjustBtn.Font = Enum.Font.GothamBold
+adjustBtn.TextSize = 22
+adjustBtn.Parent = mainFrame
+local b1Corner = Instance.new("UICorner")
+b1Corner.Parent = adjustBtn
+
+-- Toggle Button
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -30, 0, 65)
+toggleBtn.Position = UDim2.new(0, 15, 0, 155)
+toggleBtn.Text = "STATUS: OFF"
+toggleBtn.BackgroundColor3 = Color3.fromRGB(120, 50, 50)
+toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 22
+toggleBtn.Parent = mainFrame
+local b2Corner = Instance.new("UICorner")
+b2Corner.Parent = toggleBtn
+
+-- Touch Dragging Logic
+local dragging, dragInput, dragStart, startPos
+
+dragHandle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Hitbox Application (X and Z)
+local function applyHitboxes()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                if isActive then
+                    -- X and Z set to horizontalSize, Height (Y) stays at 5
+                    hrp.Size = Vector3.new(horizontalSize, 5, horizontalSize) 
+                    hrp.Transparency = 0.65
+                    hrp.BrickColor = BrickColor.new("Electric blue")
+                    hrp.Material = Enum.Material.Neon
+                    hrp.CanCollide = false
+                else
+                    hrp.Size = Vector3.new(2, 2, 1)
+                    hrp.Transparency = 1
+                    hrp.CanCollide = true
+                end
+            end
+        end
+    end
+end
+
+-- Button Logic
+adjustBtn.MouseButton1Click:Connect(function()
+    if horizontalSize >= maxHorizontalSize then
+        horizontalSize = 20 -- Reset to 20
+    else
+        horizontalSize = horizontalSize + 20 -- Increments by 20
+    end
+    adjustBtn.Text = "XZ-WIDTH: " .. horizontalSize
+end)
+
+toggleBtn.MouseButton1Click:Connect(function()
+    isActive = not isActive
+    if isActive then
+        toggleBtn.Text = "STATUS: ACTIVE"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 120, 50)
+    else
+        toggleBtn.Text = "STATUS: OFF"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(120, 50, 50)
+        applyHitboxes() 
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if isActive then
+        applyHitboxes()
+    end
+end)
